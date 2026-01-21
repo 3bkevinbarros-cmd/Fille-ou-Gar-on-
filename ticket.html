@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Ticket à gratter</title>
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #f2f2f2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+h2 {
+    margin-bottom: 20px;
+}
+
+#container {
+    position: relative;
+    width: 90vw;
+    max-width: 600px;
+    height: 90vw;
+    max-height: 600px;
+}
+
+#image {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+canvas {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+}
+</style>
+</head>
+<body>
+
+<h2>Gratte pour découvrir</h2>
+
+<div id="container">
+  <img id="image" src="photo.png">
+  <canvas id="scratch"></canvas>
+</div>
+
+<script>
+const canvas = document.getElementById("scratch");
+const ctx = canvas.getContext("2d");
+
+// Canvas temporaire pour stocker le calque à gratter
+let scratchLayer;
+
+function createScratchLayer(width, height) {
+    scratchLayer = document.createElement("canvas");
+    scratchLayer.width = width;
+    scratchLayer.height = height;
+
+    const sCtx = scratchLayer.getContext("2d");
+
+    // Dégradé bleu → rose
+    let gradient = sCtx.createLinearGradient(0, 0, width, 0);
+    gradient.addColorStop(0, "#3399FF");
+    gradient.addColorStop(1, "#FF66CC");
+    sCtx.fillStyle = gradient;
+    sCtx.fillRect(0, 0, width, height);
+
+    // Texte au centre
+    sCtx.fillStyle = "white";
+    sCtx.font = `bold ${Math.floor(height/12)}px Arial`;
+    sCtx.textAlign = "center";
+    sCtx.textBaseline = "middle";
+    sCtx.fillText("Garçon ou Fille ?", width/2, height/2);
+
+    return sCtx;
+}
+
+function resizeCanvas() {
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+
+    // On recrée la couche scratch uniquement si elle n'existe pas
+    if (!scratchLayer || scratchLayer.width !== canvas.width || scratchLayer.height !== canvas.height) {
+        createScratchLayer(canvas.width, canvas.height);
+    }
+
+    // Dessine le calque sur le canvas principal
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(scratchLayer, 0, 0);
+    ctx.globalCompositeOperation = "destination-out";
+}
+
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+let scratching = false;
+
+function scratch(x, y) {
+    ctx.beginPath();
+    ctx.arc(x, y, Math.min(canvas.width, canvas.height) * 0.07, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+// Souris
+canvas.addEventListener("mousedown", e => { scratching = true; scratch(e.offsetX, e.offsetY); });
+canvas.addEventListener("mousemove", e => { if (scratching) scratch(e.offsetX, e.offsetY); });
+canvas.addEventListener("mouseup", () => scratching = false);
+canvas.addEventListener("mouseleave", () => scratching = false);
+
+// Touch
+canvas.addEventListener("touchstart", e => { e.preventDefault(); scratching = true; });
+canvas.addEventListener("touchend", e => { e.preventDefault(); scratching = false; });
+canvas.addEventListener("touchmove", e => {
+    if (!scratching) return;
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches[0];
+    scratch(t.clientX - rect.left, t.clientY - rect.top);
+});
+</script>
+
+</body>
+</html>
